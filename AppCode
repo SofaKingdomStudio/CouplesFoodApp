@@ -1,0 +1,620 @@
+import React, { useState, useEffect } from 'react';
+import { Heart, X, MapPin, Users, Star, Clock, DollarSign, Navigation, Settings, Zap } from 'lucide-react';
+
+const FoodSync = () => {
+  const [currentScreen, setCurrentScreen] = useState('welcome');
+  const [sessionId, setSessionId] = useState('');
+  const [playerId, setPlayerId] = useState('');
+  const [currentFood, setCurrentFood] = useState(0);
+  const [userLikes, setUserLikes] = useState([]);
+  const [partnerLikes, setPartnerLikes] = useState([]);
+  const [matches, setMatches] = useState([]);
+  const [restaurants, setRestaurants] = useState([]);
+  const [location, setLocation] = useState(null);
+  const [swipeDirection, setSwipeDirection] = useState('');
+  const [isConnected, setIsConnected] = useState(false);
+  const [partnerName, setPartnerName] = useState('');
+  const [searchRadius, setSearchRadius] = useState(5);
+  const [showRadiusSelector, setShowRadiusSelector] = useState(false);
+
+  // Sample food categories with appealing images and descriptions
+  const foodCategories = [
+    { id: 1, name: 'Italian', emoji: '🍝', description: 'Pasta, pizza, and Mediterranean flavors', image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=400&h=600&fit=crop' },
+    { id: 2, name: 'Japanese', emoji: '🍣', description: 'Sushi, ramen, and authentic Japanese cuisine', image: 'https://images.unsplash.com/photo-1579584425555-c3ce17fd4351?w=400&h=600&fit=crop' },
+    { id: 3, name: 'Mexican', emoji: '🌮', description: 'Tacos, burritos, and spicy favorites', image: 'https://images.unsplash.com/photo-1565299507177-b0ac66763828?w=400&h=600&fit=crop' },
+    { id: 4, name: 'Thai', emoji: '🍜', description: 'Pad thai, curry, and aromatic dishes', image: 'https://images.unsplash.com/photo-1559847844-d5f85b6c4e55?w=400&h=600&fit=crop' },
+    { id: 5, name: 'Indian', emoji: '🍛', description: 'Curry, naan, and rich spices', image: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=400&h=600&fit=crop' },
+    { id: 6, name: 'Chinese', emoji: '🥟', description: 'Dim sum, stir-fry, and comfort food', image: 'https://images.unsplash.com/photo-1526318896980-cf78c088247c?w=400&h=600&fit=crop' },
+    { id: 7, name: 'American', emoji: '🍔', description: 'Burgers, BBQ, and classic comfort food', image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400&h=600&fit=crop' },
+    { id: 8, name: 'Mediterranean', emoji: '🥙', description: 'Hummus, kebabs, and fresh ingredients', image: 'https://images.unsplash.com/photo-1544510808-56b4e6e3b0e1?w=400&h=600&fit=crop' },
+    { id: 9, name: 'Korean', emoji: '🍲', description: 'BBQ, kimchi, and bold flavors', image: 'https://images.unsplash.com/photo-1498654896293-37aacf113fd9?w=400&h=600&fit=crop' },
+    { id: 10, name: 'French', emoji: '🥐', description: 'Bistro classics and elegant cuisine', image: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=400&h=600&fit=crop' }
+  ];
+
+  // Sample restaurants data with varying distances
+  const sampleRestaurants = [
+    {
+      id: 1,
+      name: "Mario's Authentic Italian",
+      category: "Italian",
+      rating: 4.8,
+      priceLevel: 2,
+      distance: 0.3,
+      distanceText: "0.3 miles",
+      estimatedTime: "25 min",
+      image: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=300&h=200&fit=crop"
+    },
+    {
+      id: 2,
+      name: "Sakura Sushi Bar",
+      category: "Japanese",
+      rating: 4.6,
+      priceLevel: 3,
+      distance: 0.7,
+      distanceText: "0.7 miles",
+      estimatedTime: "15 min",
+      image: "https://images.unsplash.com/photo-1579584425555-c3ce17fd4351?w=300&h=200&fit=crop"
+    },
+    {
+      id: 3,
+      name: "El Corazón Tacos",
+      category: "Mexican",
+      rating: 4.7,
+      priceLevel: 1,
+      distance: 0.5,
+      distanceText: "0.5 miles",
+      estimatedTime: "20 min",
+      image: "https://images.unsplash.com/photo-1565299507177-b0ac66763828?w=300&h=200&fit=crop"
+    },
+    {
+      id: 4,
+      name: "Spice Palace Indian",
+      category: "Indian",
+      rating: 4.5,
+      priceLevel: 2,
+      distance: 1.2,
+      distanceText: "1.2 miles",
+      estimatedTime: "30 min",
+      image: "https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=300&h=200&fit=crop"
+    },
+    {
+      id: 5,
+      name: "Golden Dragon Chinese",
+      category: "Chinese",
+      rating: 4.4,
+      priceLevel: 2,
+      distance: 2.1,
+      distanceText: "2.1 miles",
+      estimatedTime: "35 min",
+      image: "https://images.unsplash.com/photo-1526318896980-cf78c088247c?w=300&h=200&fit=crop"
+    },
+    {
+      id: 6,
+      name: "Seoul Kitchen",
+      category: "Korean",
+      rating: 4.9,
+      priceLevel: 3,
+      distance: 3.5,
+      distanceText: "3.5 miles",
+      estimatedTime: "40 min",
+      image: "https://images.unsplash.com/photo-1498654896293-37aacf113fd9?w=300&h=200&fit=crop"
+    },
+    {
+      id: 7,
+      name: "Bangkok Street Food",
+      category: "Thai",
+      rating: 4.6,
+      priceLevel: 1,
+      distance: 4.8,
+      distanceText: "4.8 miles",
+      estimatedTime: "45 min",
+      image: "https://images.unsplash.com/photo-1559847844-d5f85b6c4e55?w=300&h=200&fit=crop"
+    },
+    {
+      id: 8,
+      name: "Le Petit Bistro",
+      category: "French",
+      rating: 4.7,
+      priceLevel: 4,
+      distance: 6.2,
+      distanceText: "6.2 miles",
+      estimatedTime: "50 min",
+      image: "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=300&h=200&fit=crop"
+    },
+    {
+      id: 9,
+      name: "Mediterranean Oasis",
+      category: "Mediterranean",
+      rating: 4.3,
+      priceLevel: 2,
+      distance: 7.1,
+      distanceText: "7.1 miles",
+      estimatedTime: "55 min",
+      image: "https://images.unsplash.com/photo-1544510808-56b4e6e3b0e1?w=300&h=200&fit=crop"
+    },
+    {
+      id: 10,
+      name: "The All-American Grill",
+      category: "American",
+      rating: 4.2,
+      priceLevel: 2,
+      distance: 8.5,
+      distanceText: "8.5 miles",
+      estimatedTime: "60 min",
+      image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=300&h=200&fit=crop"
+    }
+  ];
+
+  // Initialize location and session
+  useEffect(() => {
+    // Simulate getting location
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setLocation({
+            lat: position.coords.latitude,
+            lng: position.coords.longitude
+          });
+        },
+        (error) => {
+          console.log('Location access denied');
+          // Set default location (Chicago)
+          setLocation({ lat: 41.8781, lng: -87.6298 });
+        }
+      );
+    }
+  }, []);
+
+  // Simulate real-time updates
+  useEffect(() => {
+    if (currentScreen === 'swiping' && sessionId) {
+      const interval = setInterval(() => {
+        // Simulate partner activity
+        if (Math.random() > 0.7 && partnerLikes.length < userLikes.length) {
+          const randomLike = foodCategories[Math.floor(Math.random() * currentFood)];
+          if (!partnerLikes.find(like => like.id === randomLike.id)) {
+            setPartnerLikes(prev => [...prev, randomLike]);
+          }
+        }
+      }, 3000);
+      return () => clearInterval(interval);
+    }
+  }, [currentScreen, sessionId, currentFood, partnerLikes, userLikes]);
+
+  // Check for matches
+  useEffect(() => {
+    const newMatches = userLikes.filter(userLike => 
+      partnerLikes.some(partnerLike => partnerLike.id === userLike.id)
+    );
+    
+    if (newMatches.length > 0 && newMatches.length !== matches.length) {
+      setMatches(newMatches);
+      if (currentFood >= foodCategories.length) {
+        setCurrentScreen('results');
+        // Filter restaurants based on matches and radius
+        const matchedRestaurants = sampleRestaurants.filter(restaurant =>
+          newMatches.some(match => match.name === restaurant.category) &&
+          restaurant.distance <= searchRadius
+        );
+        setRestaurants(matchedRestaurants);
+      }
+    }
+  }, [userLikes, partnerLikes, currentFood, matches.length, searchRadius]);
+
+  const handleSwipe = (direction) => {
+    setSwipeDirection(direction);
+    
+    if (direction === 'right') {
+      const liked = foodCategories[currentFood];
+      setUserLikes(prev => [...prev, liked]);
+    }
+    
+    setTimeout(() => {
+      setSwipeDirection('');
+      setCurrentFood(prev => prev + 1);
+      
+      if (currentFood + 1 >= foodCategories.length) {
+        setTimeout(() => {
+          setCurrentScreen('results');
+          // Filter restaurants based on matches and radius
+          const matchedRestaurants = sampleRestaurants.filter(restaurant =>
+            matches.some(match => match.name === restaurant.category) &&
+            restaurant.distance <= searchRadius
+          );
+          setRestaurants(matchedRestaurants);
+        }, 500);
+      }
+    }, 300);
+  };
+
+  const startSession = () => {
+    const newSessionId = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const newPlayerId = Math.random().toString(36).substring(2, 6);
+    setSessionId(newSessionId);
+    setPlayerId(newPlayerId);
+    setCurrentScreen('lobby');
+  };
+
+  const joinSession = (inputSessionId) => {
+    setSessionId(inputSessionId);
+    setPlayerId(Math.random().toString(36).substring(2, 6));
+    setIsConnected(true);
+    setPartnerName('Alex');
+    setCurrentScreen('swiping');
+  };
+
+  const startSwiping = () => {
+    setIsConnected(true);
+    setPartnerName('Jamie');
+    setCurrentScreen('swiping');
+  };
+
+  if (currentScreen === 'welcome') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-pink-400 via-purple-500 to-indigo-600 flex items-center justify-center p-4">
+        <div className="bg-white rounded-3xl shadow-2xl p-8 max-w-md w-full text-center transform hover:scale-105 transition-transform duration-300">
+          <div className="mb-8">
+            <div className="text-6xl mb-4">🍽️💕</div>
+            <h1 className="text-4xl font-bold text-gray-800 mb-2">FoodSync</h1>
+            <p className="text-gray-600 text-lg">Find your perfect meal match together</p>
+          </div>
+          
+          <div className="space-y-4">
+            <button
+              onClick={startSession}
+              className="w-full bg-gradient-to-r from-pink-500 to-purple-600 text-white py-4 rounded-2xl font-semibold text-lg hover:from-pink-600 hover:to-purple-700 transition-all duration-300 shadow-lg"
+            >
+              Start New Session
+            </button>
+            
+            <button
+              onClick={() => setCurrentScreen('join')}
+              className="w-full bg-white border-2 border-purple-500 text-purple-600 py-4 rounded-2xl font-semibold text-lg hover:bg-purple-50 transition-all duration-300"
+            >
+              Join Partner's Session
+            </button>
+            
+            <button
+              onClick={() => setShowRadiusSelector(true)}
+              className="w-full bg-gradient-to-r from-blue-500 to-cyan-600 text-white py-3 rounded-2xl font-medium flex items-center justify-center hover:from-blue-600 hover:to-cyan-700 transition-all duration-300"
+            >
+              <Settings className="w-5 h-5 mr-2" />
+              Search Radius: {searchRadius} miles
+            </button>
+          </div>
+          
+          <div className="mt-8 flex items-center justify-center text-gray-500 text-sm">
+            <MapPin className="w-4 h-4 mr-1" />
+            Location services required
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (currentScreen === 'join') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-pink-400 via-purple-500 to-indigo-600 flex items-center justify-center p-4">
+        <div className="bg-white rounded-3xl shadow-2xl p-8 max-w-md w-full">
+          <div className="text-center mb-8">
+            <h2 className="text-3xl font-bold text-gray-800 mb-2">Join Session</h2>
+            <p className="text-gray-600">Enter your partner's session code</p>
+          </div>
+          
+          <div className="space-y-6">
+            <input
+              type="text"
+              placeholder="Enter 6-digit code"
+              className="w-full p-4 border-2 border-gray-200 rounded-2xl text-center text-2xl font-bold tracking-widest focus:border-purple-500 focus:outline-none transition-colors"
+              maxLength="6"
+              onChange={(e) => {
+                if (e.target.value.length === 6) {
+                  joinSession(e.target.value);
+                }
+              }}
+            />
+            
+            <button
+              onClick={() => setCurrentScreen('welcome')}
+              className="w-full bg-gray-200 text-gray-700 py-3 rounded-2xl font-semibold hover:bg-gray-300 transition-colors"
+            >
+              Back
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (showRadiusSelector) {
+    const radiusOptions = [1, 2, 3, 5, 10, 15, 25, 50];
+    
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-pink-400 via-purple-500 to-indigo-600 flex items-center justify-center p-4">
+        <div className="bg-white rounded-3xl shadow-2xl p-8 max-w-md w-full">
+          <div className="text-center mb-8">
+            <div className="text-5xl mb-4">📍</div>
+            <h2 className="text-3xl font-bold text-gray-800 mb-2">Search Radius</h2>
+            <p className="text-gray-600">How far are you willing to travel for food?</p>
+          </div>
+          
+          <div className="space-y-4 mb-8">
+            <div className="text-center">
+              <div className="text-4xl font-bold text-purple-600 mb-2">{searchRadius} miles</div>
+              <div className="text-sm text-gray-500">
+                {searchRadius <= 2 ? 'Walking distance' : 
+                 searchRadius <= 5 ? 'Short drive' :
+                 searchRadius <= 15 ? 'Moderate drive' : 'Road trip worthy!'}
+              </div>
+            </div>
+            
+            <div className="grid grid-cols-4 gap-2">
+              {radiusOptions.map((radius) => (
+                <button
+                  key={radius}
+                  onClick={() => setSearchRadius(radius)}
+                  className={`py-3 px-2 rounded-xl font-semibold text-sm transition-all duration-200 ${
+                    searchRadius === radius 
+                      ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-lg transform scale-105' 
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+                >
+                  {radius}mi
+                </button>
+              ))}
+            </div>
+            
+            <div className="bg-blue-50 p-4 rounded-2xl">
+              <div className="flex items-center text-blue-700 text-sm">
+                <Zap className="w-4 h-4 mr-2" />
+                <span>Estimated restaurants in range: {sampleRestaurants.filter(r => r.distance <= searchRadius).length}</span>
+              </div>
+            </div>
+          </div>
+          
+          <div className="space-y-3">
+            <button
+              onClick={() => setShowRadiusSelector(false)}
+              className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white py-4 rounded-2xl font-semibold text-lg hover:from-purple-600 hover:to-pink-600 transition-all duration-300 shadow-lg"
+            >
+              Save & Continue
+            </button>
+            <button
+              onClick={() => setShowRadiusSelector(false)}
+              className="w-full bg-gray-200 text-gray-700 py-3 rounded-2xl font-semibold hover:bg-gray-300 transition-colors"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (currentScreen === 'lobby') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-pink-400 via-purple-500 to-indigo-600 flex items-center justify-center p-4">
+        <div className="bg-white rounded-3xl shadow-2xl p-8 max-w-md w-full text-center">
+          <div className="mb-8">
+            <div className="text-5xl mb-4">⏳</div>
+            <h2 className="text-3xl font-bold text-gray-800 mb-4">Waiting for Partner</h2>
+            <p className="text-gray-600 mb-6">Share this code with your partner:</p>
+            
+            <div className="bg-gradient-to-r from-pink-100 to-purple-100 p-6 rounded-2xl mb-6">
+              <div className="text-4xl font-bold text-purple-600 tracking-widest">{sessionId}</div>
+            </div>
+            
+            <div className="flex items-center justify-center text-gray-500 text-sm mb-4">
+              <Users className="w-4 h-4 mr-2" />
+              1 of 2 players connected
+            </div>
+          </div>
+          
+          <button
+            onClick={startSwiping}
+            className="w-full bg-gradient-to-r from-green-500 to-blue-600 text-white py-4 rounded-2xl font-semibold text-lg hover:from-green-600 hover:to-blue-700 transition-all duration-300 shadow-lg"
+          >
+            Start Demo (Skip Wait)
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (currentScreen === 'swiping') {
+    const food = foodCategories[currentFood];
+    
+    if (!food) {
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-pink-400 via-purple-500 to-indigo-600 flex items-center justify-center">
+          <div className="text-white text-2xl">Loading results...</div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-pink-400 via-purple-500 to-indigo-600 p-4">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-6 text-white">
+          <div className="flex items-center">
+            <Users className="w-6 h-6 mr-2" />
+            <span className="font-semibold">Connected with {partnerName}</span>
+          </div>
+          <div className="flex items-center space-x-4">
+            <button
+              onClick={() => setShowRadiusSelector(true)}
+              className="flex items-center bg-white/20 px-3 py-1 rounded-full text-sm hover:bg-white/30 transition-colors"
+            >
+              <MapPin className="w-4 h-4 mr-1" />
+              {searchRadius}mi
+            </button>
+            <div className="text-sm">
+              {currentFood + 1} / {foodCategories.length}
+            </div>
+          </div>
+        </div>
+
+        {/* Progress bar */}
+        <div className="w-full bg-white/20 rounded-full h-2 mb-8">
+          <div 
+            className="bg-white rounded-full h-2 transition-all duration-300"
+            style={{ width: `${((currentFood + 1) / foodCategories.length) * 100}%` }}
+          />
+        </div>
+
+        {/* Food card */}
+        <div className="flex justify-center mb-8">
+          <div 
+            className={`bg-white rounded-3xl shadow-2xl max-w-sm w-full overflow-hidden transform transition-all duration-300 ${
+              swipeDirection === 'left' ? '-translate-x-full opacity-0' : 
+              swipeDirection === 'right' ? 'translate-x-full opacity-0' : 
+              'translate-x-0 opacity-100'
+            }`}
+          >
+            <div className="h-80 bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center text-8xl">
+              {food.emoji}
+            </div>
+            <div className="p-6">
+              <h3 className="text-3xl font-bold text-gray-800 mb-2">{food.name}</h3>
+              <p className="text-gray-600 text-lg">{food.description}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Action buttons */}
+        <div className="flex justify-center space-x-8">
+          <button
+            onClick={() => handleSwipe('left')}
+            className="bg-white p-4 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-110"
+          >
+            <X className="w-8 h-8 text-red-500" />
+          </button>
+          <button
+            onClick={() => handleSwipe('right')}
+            className="bg-white p-4 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-110"
+          >
+            <Heart className="w-8 h-8 text-green-500" />
+          </button>
+        </div>
+
+        {/* Status indicators */}
+        <div className="mt-8 flex justify-between text-white text-sm">
+          <div>Your likes: {userLikes.length}</div>
+          <div>Partner likes: {partnerLikes.length}</div>
+          <div>Matches: {matches.length}</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (currentScreen === 'results') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-pink-400 via-purple-500 to-indigo-600 p-4">
+        <div className="max-w-2xl mx-auto">
+          {/* Header */}
+          <div className="text-center text-white mb-8">
+            <div className="text-6xl mb-4">🎉</div>
+            <h2 className="text-4xl font-bold mb-2">Perfect Matches!</h2>
+            <p className="text-xl">You both love {matches.map(m => m.name).join(', ')}</p>
+          </div>
+
+          {/* Matched food types */}
+          <div className="grid grid-cols-2 gap-4 mb-8">
+            {matches.map((match) => (
+              <div key={match.id} className="bg-white rounded-2xl p-4 text-center shadow-lg">
+                <div className="text-4xl mb-2">{match.emoji}</div>
+                <div className="font-bold text-gray-800">{match.name}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* Restaurant recommendations */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-2xl font-bold text-white">Nearby Restaurants</h3>
+              <div className="flex items-center text-white/80 text-sm">
+                <MapPin className="w-4 h-4 mr-1" />
+                Within {searchRadius} miles
+              </div>
+            </div>
+            
+            {restaurants.length === 0 ? (
+              <div className="bg-white/10 rounded-2xl p-6 text-center text-white">
+                <div className="text-4xl mb-3">😔</div>
+                <p className="text-lg mb-2">No restaurants found in your area</p>
+                <p className="text-sm opacity-80">Try increasing your search radius</p>
+                <button
+                  onClick={() => setShowRadiusSelector(true)}
+                  className="mt-4 bg-white/20 px-4 py-2 rounded-full text-sm hover:bg-white/30 transition-colors"
+                >
+                  Adjust Radius
+                </button>
+              </div>
+            ) : (
+              restaurants.map((restaurant) => (
+                <div key={restaurant.id} className="bg-white rounded-2xl p-6 shadow-lg">
+                  <div className="flex items-start space-x-4">
+                    <img 
+                      src={restaurant.image} 
+                      alt={restaurant.name}
+                      className="w-20 h-20 rounded-xl object-cover"
+                    />
+                    <div className="flex-1">
+                      <h4 className="text-xl font-bold text-gray-800 mb-1">{restaurant.name}</h4>
+                      <div className="flex items-center space-x-4 text-sm text-gray-600 mb-2">
+                        <div className="flex items-center">
+                          <Star className="w-4 h-4 text-yellow-500 mr-1" />
+                          {restaurant.rating}
+                        </div>
+                        <div className="flex items-center">
+                          <DollarSign className="w-4 h-4 mr-1" />
+                          {'$'.repeat(restaurant.priceLevel)}
+                        </div>
+                        <div className="flex items-center">
+                          <Navigation className="w-4 h-4 mr-1" />
+                          {restaurant.distanceText}
+                        </div>
+                        <div className="flex items-center">
+                          <Clock className="w-4 h-4 mr-1" />
+                          {restaurant.estimatedTime}
+                        </div>
+                      </div>
+                      <div className="text-sm text-purple-600 font-semibold">{restaurant.category}</div>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Action buttons */}
+          <div className="mt-8 space-y-4">
+            <button
+              onClick={() => {
+                setCurrentFood(0);
+                setUserLikes([]);
+                setPartnerLikes([]);
+                setMatches([]);
+                setRestaurants([]);
+                setCurrentScreen('swiping');
+              }}
+              className="w-full bg-white text-purple-600 py-4 rounded-2xl font-semibold text-lg hover:bg-gray-50 transition-colors"
+            >
+              Try Again
+            </button>
+            <button
+              onClick={() => setCurrentScreen('welcome')}
+              className="w-full bg-gradient-to-r from-green-500 to-blue-600 text-white py-4 rounded-2xl font-semibold text-lg hover:from-green-600 hover:to-blue-700 transition-all duration-300"
+            >
+              New Session
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+};
+
+export default FoodSync;
